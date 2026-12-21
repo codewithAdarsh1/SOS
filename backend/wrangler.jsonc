@@ -1,0 +1,54 @@
+// Chetawani — Cloudflare Workers deployment config
+{
+  "name": "chetawani",
+  "compatibility_date": "2026-11-29",
+  "compatibility_flags": ["nodejs_compat"],
+  "main": "src/worker.js",
+
+  // Static Assets: serves the built React frontend from backend/public/
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*", "/i/*"]
+  },
+
+  "observability": {
+    "enabled": true,
+    "logs": { "enabled": true, "head_sampling_rate": 1 },
+    "traces": { "enabled": true, "head_sampling_rate": 0.1 }
+  },
+
+  // Durable Objects for SSE broker + ack watching
+  "durable_objects": {
+    "bindings": [
+      { "name": "SSE_BROKER", "class_name": "SseBroker" },
+      { "name": "ACK_WATCHER", "class_name": "AckWatcher" }
+    ]
+  },
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["SseBroker", "AckWatcher"] }
+  ],
+
+  // Hourly cron → runs review.js (weather + AI watchdog scan)
+  "triggers": {
+    "crons": ["0 * * * *"]
+  },
+
+  // Non-secret runtime vars — set secrets via: npx wrangler secret put <NAME>
+  "vars": {
+    "GROQ_MODEL": "openai/gpt-oss-120b",
+    "APP_BASE_URL": "https://chetawani.adarsh44532.workers.dev"
+  }
+
+  // Secrets (never commit these; set with `npx wrangler secret put`):
+  //   SUPABASE_URL
+  //   SUPABASE_SECRET_KEY
+  //   VAPID_PUBLIC
+  //   VAPID_PRIVATE
+  //   VAPID_EMAIL
+  //   GROQ_API_KEY
+  //   VERIFIER_CODE
+  //   RESPONDER_CODE
+  //   ADMIN_CODE
+}
